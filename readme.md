@@ -1,3 +1,3 @@
 # Proyecto distribuidos
 
-** Javier Martínez Guinea, Ángel Muro García**
+** Javier Martínez Guinea, Ángel Muro García **
