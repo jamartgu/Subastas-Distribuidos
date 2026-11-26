@@ -1,4 +1,5 @@
 
+import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
@@ -8,33 +9,30 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 
 public class Servidor{
-    public static final int MIN_JUGADORES = 2;
     public static final int PUERTO = 5555;
+    private static final String rutaFicheroXML = ""; 
     
     public static void main(String[] args) {
-        ExecutorService poolSubasta = Executors.newFixedThreadPool(1); //Solo queremos una partida
-        // Contador para controlar número de pools creados
-        int CONTADOR=0;
-        List<Socket> listaJugadores = new ArrayList<>();
-        Subasta subasta = new Subasta(listaJugadores);
-
+    	
+    	// Primero tendriamos que leer el XML de trasteros, almacenar los objetos en una List<Trastero> y pasarselo a Subasta
+    	
+    	ExecutorService pool = Executors.newCachedThreadPool();
+    	List<Object> trasteros = new ArrayList<>(); //Esta lista sera para almacenar los objetos Trasteros del XML
+    	Subasta subasta = new Subasta(trasteros);
+ 
         try(ServerSocket ss = new ServerSocket(PUERTO)){
             while(true){
-                while (listaJugadores.size() <= MIN_JUGADORES ){ //Para empezar la subasta
-                    Socket cliente = ss.accept();
-                    listaJugadores.add(cliente);
+                try {
+                	Socket s = ss.accept();
+                	pool.execute(new AtenderJugador(s, subasta));
+                }catch(IOException e) {
+                	e.printStackTrace();
                 }
-                poolSubasta.execute(subasta);
-                Socket cliente = ss.accept();
-                listaJugadores.add(cliente);
-                
             }
 
-
-
-
-        } catch(Exception e){
+        } catch(IOException e){
             e.printStackTrace();
-        }
+            pool.shutdown();
+        } 
     }
 }
