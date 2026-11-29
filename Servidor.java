@@ -1,30 +1,57 @@
 
+import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
 public class Servidor{
     public static final int PUERTO = 5555;
-    private static final String rutaFicheroXML = ""; 
+    private static final String rutaFicheroXML = "C:\\Users\\Acer\\Documents\\CARRERA\\Distribuidos\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
     
     public static void main(String[] args) {
     	
-    	// Primero tendriamos que leer el XML de trasteros, almacenar los objetos en una List<Trastero> y pasarselo a Subasta
+    	// Primero tendriamos que leer el XML de trasteros, almacenar los objetos en una List<Trastero> y pasarselo a Subasta 
+        //NO ^^^ porque si lo hacemos así, para cargar un trastero nuevo tendrías que reiniciar el servidor. Mejor leer el XML cada vez que se crea una subasta.
     	
     	ExecutorService pool = Executors.newCachedThreadPool();
-    	List<Object> trasteros = new ArrayList<>(); //Esta lista sera para almacenar los objetos Trasteros del XML
-    	Subasta subasta = new Subasta(trasteros);
- 
+    	Subasta subasta;
+        //Este Map tiene el contenido del contenedor.
+        Map<String, Integer> listaObjetos = new HashMap<>();
+
         try(ServerSocket ss = new ServerSocket(PUERTO)){
             while(true){
                 try {
-                	Socket s = ss.accept();
-                	pool.execute(new AtenderJugador(s, subasta));
+
+                    List<Socket> listaJugadores = new ArrayList<>();
+                    while(listaJugadores.size() != 5){
+                        Socket s = ss.accept();
+                        listaJugadores.add(s);
+                        System.out.println("Cliente "+listaJugadores.size()+ " conectado");
+                    }
+                    //Cuando haya múltiplos de 5
+                	//Leemos el XML 
+                    listaObjetos = leerXML(rutaFicheroXML);
+                    if (!listaObjetos.isEmpty()){
+                        //Se lo mandamos a subasta
+                        subasta = new Subasta(listaJugadores, listaObjetos); 
+                        pool.execute(subasta);
+                    }
+                    
+                	
                 }catch(IOException e) {
                 	e.printStackTrace();
                 }
@@ -34,5 +61,46 @@ public class Servidor{
             e.printStackTrace();
             pool.shutdown();
         } 
+    }
+
+    //Creamos función para leer el XML:
+
+    /*ESTRUCTURA DEL XML: 
+        <Contenedor>
+            <Objeto>
+                <Nombre>Taladro</Nombre>
+                <Valor>150</Valor>
+            </Objeto>
+            <Objeto>
+                <Nombre>Nevera</Nombre>
+                <Valor>220</Valor>
+            </Objeto>
+        </Contenedor>
+    */
+
+    private static Map<String, Integer> leerXML(String rutaXML) {
+        Map<String, Integer> listaObjetos = new HashMap<>();
+
+        try {
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document doc = db.parse(new File(rutaXML));
+
+            NodeList objetos = doc.getElementsByTagName("Objeto");
+            for (int i = 0; i < objetos.getLength(); i++) {
+                Element objeto = (Element) objetos.item(i);
+
+                String nombre = objeto.getElementsByTagName("Nombre").item(0).getTextContent().trim();
+                String valorS = objeto.getElementsByTagName("Valor").item(0).getTextContent().trim();
+                Integer valor = Integer.parseInt(valorS);
+
+                listaObjetos.put(nombre, valor);
+            }
+        } catch (Exception e) {
+            System.out.println("Error al importar el documento: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return listaObjetos;
     }
 }

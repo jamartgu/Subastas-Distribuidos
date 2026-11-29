@@ -1,0 +1,10 @@
+<Contenedor>
+    <Objeto>
+        <Nombre>Taladro</Nombre>
+        <Valor>150</Valor>
+    </Objeto>
+    <Objeto>
+        <Nombre>Nevera</Nombre>
+        <Valor>220</Valor>
+    </Objeto>
+</Contenedor>
