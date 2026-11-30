@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -24,26 +25,21 @@ public class Subasta implements Runnable{
 
 	@Override
     public void run() {
+        ExecutorService pool = Executors.newFixedThreadPool(Servidor.NUMEROJUGADORES);
+        CyclicBarrier barrera = new CyclicBarrier(Servidor.NUMEROJUGADORES);
         try {
 
-            ExecutorService pool = Executors.newFixedThreadPool(5);
-
-            BufferedReader  [] entradas = new BufferedReader[5];
-            PrintWriter [] salidas = new PrintWriter[5];
-            
-            for (int i=0;i<5;i++){
-                entradas[i] = new BufferedReader(new InputStreamReader(listaJugadores.get(i).getInputStream()));
-                salidas[i] = new PrintWriter(new OutputStreamWriter(listaJugadores.get(i).getOutputStream()) , true );
-            } 
-            for(int i=0;i<5;i++){
-                pool.execute(new AtenderJugador(listaJugadores.get(i), this)); 
+            for(int i=0;i<Servidor.NUMEROJUGADORES;i++){
+                pool.execute(new AtenderJugador(listaJugadores.get(i), this.listaObjetos, barrera)); 
             }
             
             
 
 
-        } catch(IOException e){
+        } catch(Exception e){
             e.printStackTrace();
+        } finally{
+            pool.shutdown();
         }
     }
     

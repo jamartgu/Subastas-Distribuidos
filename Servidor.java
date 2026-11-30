@@ -20,7 +20,8 @@ import org.w3c.dom.NodeList;
 
 public class Servidor{
     public static final int PUERTO = 5555;
-    private static final String rutaFicheroXML = "C:\\Users\\Acer\\Documents\\CARRERA\\Distribuidos\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
+    private static final String rutaFicheroXML = "C:\\Users\\Javier Martínez\\Documents\\Carrera\\Distribuidos\\proyectoSubastas\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
+    public static final int NUMEROJUGADORES = 2;
     
     public static void main(String[] args) {
     	
@@ -36,13 +37,14 @@ public class Servidor{
             while(true){
                 try {
 
-                    List<Socket> listaJugadores = new ArrayList<>();
-                    while(listaJugadores.size() != 5){
+                    List<Socket> listaJugadores = new ArrayList<>();    
+                    System.out.println("Servidor iniciado, esperando jugadores\n");
+                    while(listaJugadores.size() != NUMEROJUGADORES){
                         Socket s = ss.accept();
                         listaJugadores.add(s);
                         System.out.println("Cliente "+listaJugadores.size()+ " conectado");
                     }
-                    //Cuando haya múltiplos de 5
+                    //Cuando haya múltiplos de NUMEROJUGADORES
                 	//Leemos el XML 
                     listaObjetos = leerXML(rutaFicheroXML);
                     if (!listaObjetos.isEmpty()){
@@ -69,7 +71,7 @@ public class Servidor{
         <Contenedor>
             <Objeto>
                 <Nombre>Taladro</Nombre>
-                <Valor>150</Valor>
+                <Valor>1NUMEROJUGADORES0</Valor>
             </Objeto>
             <Objeto>
                 <Nombre>Nevera</Nombre>
