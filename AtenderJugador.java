@@ -6,43 +6,65 @@ import java.util.concurrent.CyclicBarrier;
 public class AtenderJugador implements Runnable {
 
 	private Socket s;
-	private Map<String, Integer> listaObjetos;
 	private CyclicBarrier barrera;
+	private Subasta subasta;
+	private PrintWriter pw;  
 	
-	public AtenderJugador(Socket s, Map<String, Integer> listaObjetos, CyclicBarrier barrera) {
+	public AtenderJugador(Socket s,  CyclicBarrier barrera, Subasta subasta) {
 		this.s = s;
-		this.listaObjetos = listaObjetos;
 		this.barrera = barrera;
+		this.subasta = subasta;
 	}
 
 	@Override
 	public void run() {
 		try(Socket s = this.s;
 			BufferedReader br = new BufferedReader(new InputStreamReader(s.getInputStream(),"UTF-8"));
-			PrintWriter pw = new PrintWriter( new OutputStreamWriter(s.getOutputStream(),"UTF-8"),true))
+			PrintWriter out = new PrintWriter( new OutputStreamWriter(s.getOutputStream(),"UTF-8"),true))
 			{
+				this.pw = out;
 
 				//Para que empiecen todos a la vez después de que todos escriban su nombre
-				pw.println("Escribe tu nombre: \n");
+				pw.println("Escribe tu nombre:");
 				String nombre = br.readLine();
 				System.out.println("Jugador conectado: " + nombre);
 
 				barrera.await(); //Cuando lleguen todos aquí sigue.
 
 				int CONTADOR=1;
-				pw.println("El contenedor contiene: \n");
-				for (String key: listaObjetos.keySet()){
-					pw.println(CONTADOR + ". "+ key + "\n");
+				enviarMensaje("El contenedor contiene: ");
+				for (String key: subasta.getListaObjetos().keySet()){
+					enviarMensaje(CONTADOR + ". "+ key);
 					CONTADOR++;
 				}
-
-				pw.println("Puja inicial: 200EUR\n");
+				enviarMensaje("¿Quien se anima a arrancar la puja?");
+				
+				int pujaInicial = subasta.getPujaActual();
+				enviarMensaje("Puja inicial: " + pujaInicial);
+				
+				String linea;
+				int puja = 0;
+				while(subasta.isSubastaActiva() && (linea = br.readLine()) != null) {
+					try {
+						puja = Integer.parseInt(linea.trim());
+						subasta.procesarPuja(nombre, puja, this);
+					}catch(NumberFormatException nfe) {
+						pw.println("Error, introduce un numero de puja válido.");
+					}
+					
+				}
 
 		} catch (Exception e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		
+	}
+	
+	public synchronized void enviarMensaje(String mensaje) {
+		if(pw!=null) {
+			pw.println(mensaje);
+		}
 	}
 
 }

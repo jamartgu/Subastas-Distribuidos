@@ -20,7 +20,7 @@ import org.w3c.dom.NodeList;
 
 public class Servidor{
     public static final int PUERTO = 5555;
-    private static final String rutaFicheroXML = "C:\\Users\\Javier Martínez\\Documents\\Carrera\\Distribuidos\\proyectoSubastas\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
+    private static final String rutaFicheroXML = "Contenedor.xml"; //Escribe tu ruta
     public static final int NUMEROJUGADORES = 2;
     
     public static void main(String[] args) {
@@ -39,7 +39,7 @@ public class Servidor{
 
                     List<Socket> listaJugadores = new ArrayList<>();    
                     System.out.println("Servidor iniciado, esperando jugadores\n");
-                    while(listaJugadores.size() != NUMEROJUGADORES){
+                    while(listaJugadores.size() < NUMEROJUGADORES){
                         Socket s = ss.accept();
                         listaJugadores.add(s);
                         System.out.println("Cliente "+listaJugadores.size()+ " conectado");
