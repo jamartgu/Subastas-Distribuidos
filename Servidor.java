@@ -44,7 +44,7 @@ public class Servidor{
                         listaJugadores.add(s);
                         System.out.println("Cliente "+listaJugadores.size()+ " conectado");
                     }
-                    //Cuando haya múltiplos de NUMEROJUGADORES
+                    
                 	//Leemos el XML 
                     listaObjetos = leerXML(rutaFicheroXML);
                     if (!listaObjetos.isEmpty()){
@@ -71,7 +71,7 @@ public class Servidor{
         <Contenedor>
             <Objeto>
                 <Nombre>Taladro</Nombre>
-                <Valor>1NUMEROJUGADORES0</Valor>
+                <Valor>150</Valor>
             </Objeto>
             <Objeto>
                 <Nombre>Nevera</Nombre>

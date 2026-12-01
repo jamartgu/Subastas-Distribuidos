@@ -2,6 +2,8 @@ import java.io.*;
 import java.net.Socket;
 import java.util.Map;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.Timer;
 
 public class AtenderJugador implements Runnable {
 
@@ -37,11 +39,22 @@ public class AtenderJugador implements Runnable {
 					enviarMensaje(CONTADOR + ". "+ key);
 					CONTADOR++;
 				}
-				enviarMensaje("¿Quien se anima a arrancar la puja?");
+				
+				// Temporizador de 20 segundos antes de la primera puja para leer el contenedor.
+				enviarMensaje("Tenéis 20 segundos para inspeccionarlo. ¡Aún no se puede pujar!");
+				try {
+					TimeUnit.SECONDS.sleep(20); 
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+
+				enviarMensaje("\n¡SE ABREN LAS PUJAS! ¿Quién se anima a empezar?");
 				
 				int pujaInicial = subasta.getPujaActual();
-				enviarMensaje("Puja inicial: " + pujaInicial);
-				
+				enviarMensaje("\nPuja inicial: " + pujaInicial);
+
+
 				String linea;
 				int puja = 0;
 				while(subasta.isSubastaActiva() && (linea = br.readLine()) != null) {

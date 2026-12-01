@@ -13,6 +13,10 @@ import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.Timer;
+import java.util.TimerTask;
+
 
 public class Subasta implements Runnable{
     
@@ -22,6 +26,9 @@ public class Subasta implements Runnable{
     private String ganadorActual;
     private boolean subastaActiva;
     private List<AtenderJugador> manejadores = Collections.synchronizedList(new ArrayList<>());
+
+    //Hilo temporizador
+    private Timer timer;
 
     public Subasta(List<Socket> jugadores, Map<String,Integer> listaObjetos) {
 		this.listaJugadores = jugadores;
@@ -70,10 +77,53 @@ public class Subasta implements Runnable{
 			else {
 				pujaActual = cantidad;
 				ganadorActual = nombre;
+                reiniciarTemporizador();
 				difundir(nombre + " va ganando la subasta! Nueva puja establecida en " + cantidad + " euros. ¿Alguien da más?");
 			}
 		}
 	}
+
+    private void reiniciarTemporizador(){
+        //Si ya había uno, lo cancelamos
+        if (timer!=null){
+            timer.cancel();
+        }
+        timer = new Timer();
+        //Aviso subasta
+        timer.schedule(new TimerTask() {
+            public void run(){
+                avisoSubasta();
+            }
+        }, 10000);
+        //Finalizar la subasta
+        timer.schedule(new TimerTask() {
+            public void run(){
+                finalizarSubasta();
+            }
+        }, 15000);
+    }
+
+    private synchronized void avisoSubasta() {
+        if (!subastaActiva) return;
+        difundir("\n¡¡QUEDAN 5 SEGUNDOS!!\n");
+
+    }
+
+    private synchronized void finalizarSubasta() {
+        if (!subastaActiva) return;
+        
+        subastaActiva = false;
+        difundir("--- ¡TIEMPO TERMINADO! ---");
+        if (ganadorActual.equals("Nadie")) {
+            difundir("Nadie ha pujado por el contenedor. Subasta sin asignar.");
+        } else {
+            difundir("Ganador: " + this.ganadorActual + " por " + this.pujaActual + "EUR");
+        }
+        
+        if (timer!= null){
+            timer.cancel();
+        }
+    }
 	
 	// Getters y Setters
 	
