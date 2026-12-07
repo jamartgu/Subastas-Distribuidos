@@ -16,11 +16,6 @@ public class Cliente {
 				PrintWriter pw = new PrintWriter(new OutputStreamWriter(s.getOutputStream(),"UTF-8"),true)) // Con true se hace por defecto el flush
 		{
 			System.out.println("Conectado al servidor.\n");
-			String linea = bf.readLine();
-			System.out.println(linea);
-			
-			String nombre = teclado.nextLine();
-			pw.println(nombre);
 			
 			Thread th = new Thread(new Runnable() {
 					@Override
@@ -31,7 +26,7 @@ public class Cliente {
 							while ((escucha = bf.readLine()) != null){
 								System.out.println(escucha);
 							}
-							System.out.println("La subasta ha terminado, escribe salir para terminar.");
+							System.out.println("El servidor ha cerrado la conexión. Escribe salir para terminar.");
 						    } catch (IOException e) {
 							System.out.println("Desconectado del servidor.");
 						}
@@ -39,7 +34,8 @@ public class Cliente {
 			});
 			th.start();
 			
-			// El hilo del main es el encargado de enviar las pujas que haga al servidor
+			// El hilo del main es el encargado de enviar al servidor lo que escriba el jugador:
+			// primero su nombre (cuando el servidor lo pida) y después las pujas
 			while(true){
 				String entrada = teclado.nextLine();
 				if(entrada.equalsIgnoreCase("salir")) {

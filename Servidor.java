@@ -1,6 +1,7 @@
-
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ import org.w3c.dom.NodeList;
 
 public class Servidor{
     public static final int PUERTO = 5555;
-    private static final String rutaFicheroXML = "Contenedor.xml"; //Escribe tu ruta
+    private static final String rutaFicheroXML = "C:\\Users\\Usuario\\OneDrive\\Documentos\\Carrera\\Distribuidos\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
     public static final int NUMEROJUGADORES = 2;
     
     public static void main(String[] args) {
@@ -43,10 +44,19 @@ public class Servidor{
                         Socket s = ss.accept();
                         listaJugadores.add(s);
                         System.out.println("Cliente "+listaJugadores.size()+ " conectado");
+                        int faltan = NUMEROJUGADORES - listaJugadores.size();
+                        if (faltan > 0) {
+                            avisar(s, "Esperando a " + faltan + " jugador(es) más para empezar la subasta...");
+                        }
                     }
                     
                 	//Leemos el XML 
-                    listaObjetos = leerXML(rutaFicheroXML);
+                    try{
+                        listaObjetos = leerXML(rutaFicheroXML);
+                    } catch(Exception e){
+                        System.out.println("Error al leer el fichero, comprueba formato y ruta.");
+                    }
+                    
                     if (!listaObjetos.isEmpty()){
                         //Se lo mandamos a subasta
                         subasta = new Subasta(listaJugadores, listaObjetos); 
@@ -63,6 +73,12 @@ public class Servidor{
             e.printStackTrace();
             pool.shutdown();
         } 
+    }
+
+    // Manda un mensaje al jugador sin cerrar el socket (lo usará después AtenderJugador)
+    private static void avisar(Socket s, String mensaje) throws IOException {
+        PrintWriter pw = new PrintWriter(new OutputStreamWriter(s.getOutputStream(), "UTF-8"), true);
+        pw.println(mensaje);
     }
 
     //Creamos función para leer el XML:
