@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Contenedores>
+    <Contenedor id="1">
+        <Objeto>
+        	<Nombre>Taladro</Nombre>
+        	<Valor>150</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Nevera</Nombre>
+        	<Valor>220</Valor>
+        	</Objeto>
+    </Contenedor>
+    <Contenedor id="2">
+        <Objeto>
+        	<Nombre>Bicicleta de montaña</Nombre>
+        	<Valor>300</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Caja de herramientas</Nombre>
+        	<Valor>80</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Lámpara antigua</Nombre>
+        	<Valor>45</Valor>
+        </Objeto>
+    </Contenedor>
+    <Contenedor id="3">
+        <Objeto>
+        	<Nombre>Televisor</Nombre>
+        	<Valor>180</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Sofá</Nombre>
+        	<Valor>120</Valor>
+        </Objeto>
+    </Contenedor>
+    <Contenedor id="4">
+        <Objeto>
+        	<Nombre>Guitarra eléctrica</Nombre>
+        	<Valor>400</Valor></Objeto>
+        <Objeto>
+        	<Nombre>Amplificador</Nombre>
+        	<Valor>150</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Cajas de discos de vinilo</Nombre>
+        	<Valor>90</Valor>
+        </Objeto>
+    </Contenedor>
+    <Contenedor id="5">
+        <Objeto>
+        	<Nombre>Muebles viejos</Nombre>
+        	<Valor>30</Valor>
+        </Objeto>
+        <Objeto>
+        	<Nombre>Cuadro firmado</Nombre>
+        	<Valor>650</Valor>
+        </Objeto>
+    </Contenedor>
+</Contenedores>

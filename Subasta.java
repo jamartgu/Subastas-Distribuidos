@@ -150,19 +150,19 @@ public class Subasta implements Runnable{
             timer.cancel();
         }
 
-        difundir("--- ¡TIEMPO TERMINADO! ---");
+        difundir("    ¡TIEMPO TERMINADO!");
         if (ganadorActual == null) {
             difundir("Nadie ha pujado por el contenedor. Subasta sin asignar.");
         } else {
-            difundir("Ganador: " + this.ganadorActual + " por " + this.pujaActual + " EUR");
+            difundir("Ganador: " + this.ganadorActual + " por " + this.pujaActual + " EUR.");
         }
 
         // Revelamos lo que valía de verdad el contenedor
         difundir("Valor real del contenedor:");
         for (Map.Entry<String, Integer> objeto : listaObjetos.entrySet()) {
-            difundir("  - " + objeto.getKey() + ": " + objeto.getValue() + " EUR");
+            difundir("  - " + objeto.getKey() + ": " + objeto.getValue() + " EUR.");
         }
-        difundir("Total: " + valorTotal + " EUR");
+        difundir("Total: " + valorTotal + " EUR.");
 
         if (ganadorActual != null) {
             int balance = valorTotal - pujaActual;

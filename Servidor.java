@@ -21,14 +21,12 @@ import org.w3c.dom.NodeList;
 
 public class Servidor{
     public static final int PUERTO = 5555;
-    private static final String rutaFicheroXML = "C:\\Users\\Usuario\\OneDrive\\Documentos\\Carrera\\Distribuidos\\Subastas-Distribuidos\\Contenedor.xml"; //Escribe tu ruta
+    private static final String rutaFicheroXML = "Subasta.xml"; 
     public static final int NUMEROJUGADORES = 2;
     
     public static void main(String[] args) {
     	
-    	// Primero tendriamos que leer el XML de trasteros, almacenar los objetos en una List<Trastero> y pasarselo a Subasta 
-        //NO ^^^ porque si lo hacemos así, para cargar un trastero nuevo tendrías que reiniciar el servidor. Mejor leer el XML cada vez que se crea una subasta.
-    	
+ 
     	ExecutorService pool = Executors.newCachedThreadPool();
     	Subasta subasta;
         //Este Map tiene el contenido del contenedor.
@@ -58,9 +56,14 @@ public class Servidor{
                     }
                     
                     if (!listaObjetos.isEmpty()){
-                        //Se lo mandamos a subasta
-                        subasta = new Subasta(listaJugadores, listaObjetos); 
+                        subasta = new Subasta(listaJugadores, listaObjetos);
                         pool.execute(subasta);
+                    } else {
+                        // Por si falla el contenedor
+                        for (Socket s : listaJugadores) {
+                            avisar(s, "Error del servidor al cargar el contenedor. Subasta cancelada.");
+                            s.close();
+                        }
                     }
                     
                 	
