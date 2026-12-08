@@ -8,7 +8,6 @@ import java.util.concurrent.TimeoutException;
 public class AtenderJugador implements Runnable {
 
 	private static final int SEGUNDOS_ESPERA_NOMBRES = 60;
-	private static final int SEGUNDOS_INSPECCION = 20;
 
 	private final Socket s;
 	private CyclicBarrier barrera;

@@ -1,6 +1,7 @@
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +19,12 @@ public class Subasta implements Runnable{
     private static final long MS_AVISO = 10000;
     private static final long MS_FIN = 15000;
     
-    private static final long MS_PRESUBASTA = 10000; // Tiempo para mirar el contenedor antes de pujar
-    private static final long MS_ENTRE_CONTENEDORES = 5000; 
+    private static final long MS_PRESUBASTA = 10000; 
+    private static final long MS_ENTRE_CONTENEDORES = 8000; 
 
     private List<Socket> listaJugadores;
     private final List<Map<String, Integer>> contenedores;
-    int indice; // Posicion de la lista del contenedor que este en subasta en ese momento
+    private int indice; // Posicion de la lista del contenedor que este en subasta en ese momento
     private Map<String, Integer> actual; // Objetos del contenedor actual
     private int valorTotal;     // Suma de los valores del XML
     private int pujaActual;
@@ -34,6 +35,7 @@ public class Subasta implements Runnable{
     private List<AtenderJugador> manejadores = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> nombres = new HashSet<>();
     private final CyclicBarrier barrera;
+    private final Map<String, Integer> beneficios = new HashMap<>(); // Dinero total ganado por cada jugador
 
     //Hilo temporizador
     private Timer timer;
@@ -86,10 +88,11 @@ public class Subasta implements Runnable{
 			nombre = pedido + n;
 			n++;
 		}
+		beneficios.put(nombre, 0);
 		return nombre;
 	}
 	
-	// Para abrir la barrera
+	// Se llama despues de haber pasado la barrera
 	public synchronized void empezar() {
 		if (iniciada) return;
 		iniciada = true;
@@ -124,8 +127,8 @@ public class Subasta implements Runnable{
 		}, MS_PRESUBASTA);
 	}
 	
-	// La llaman todos los jugadores al acabar la inspección; solo la primera arranca el temporizador
-	public synchronized void abrirPujas() {
+	
+	private synchronized void abrirPujas() {
 		if (pujasAbiertas || !subastaActiva) return;
 		pujasAbiertas = true;
 		difundir("\n¡SE ABREN LAS PUJAS! ¿Quién quiere empezar?");
@@ -206,6 +209,7 @@ public class Subasta implements Runnable{
 
         if (ganadorActual != null) {
             int balance = valorTotal - pujaActual;
+            beneficios.put(ganadorActual, beneficios.get(ganadorActual) + balance); 
             if (balance >= 0) {
                 difundir(ganadorActual + " gana " + balance + " EUR con el contenedor.");
             } else {
@@ -224,10 +228,30 @@ public class Subasta implements Runnable{
         } else {
             subastaActiva = false;
             difundir("\n   ¡SE HAN SUBASTADO TODOS LOS CONTENEDORES! FIN DE LA SUBASTA  \n");
+            mostrarResultados();
             cerrarConexiones();
         }
     }
+    
+    private void mostrarResultados() {
+        difundir("\n        RANKING DE LA PARTIDA  \n");
 
+        Map<String, Integer> pendientes = new HashMap<>(beneficios); // Copia para ir quitando jugadores
+        int posicion = 1;
+        while (!pendientes.isEmpty()) {
+            // Buscamos el jugador que más ha ganado de los que quedan
+            String mejor = null;
+            for (String nombre : pendientes.keySet()) {
+                if (mejor == null || pendientes.get(nombre) > pendientes.get(mejor)) {
+                    mejor = nombre;
+                }
+            }
+            difundir(posicion + ". " + mejor + ": " + pendientes.get(mejor) + " EUR");
+            pendientes.remove(mejor);
+            posicion++;
+        }
+    }
+    
     // Cancela la subasta (p. ej. un jugador se desconecta antes de empezar) y desbloquea a todos
     public synchronized void abortar(String motivo) {
         if (!subastaActiva) return;
