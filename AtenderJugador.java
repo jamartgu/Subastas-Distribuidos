@@ -58,28 +58,10 @@ public class AtenderJugador implements Runnable {
 				}
 				empezada = true;
 
-				int CONTADOR=1;
-				enviarMensaje("El contenedor contiene: ");
-				for (String key: subasta.getListaObjetos().keySet()){
-					enviarMensaje(CONTADOR + ". "+ key);
-					CONTADOR++;
-				}
-
-				// Temporizador antes de la primera puja para leer el contenedor.
-				enviarMensaje("Tenéis " + SEGUNDOS_INSPECCION + " segundos para inspeccionarlo. ¡Aún no se puede pujar!");
-				TimeUnit.SECONDS.sleep(SEGUNDOS_INSPECCION);
-
-				// Descartamos lo que el jugador haya escrito durante la inspección
-				while (br.ready()) {
-					br.readLine();
-				}
-
-				if (!subasta.isSubastaActiva()) return;
-				enviarMensaje("\n¡SE ABREN LAS PUJAS! ¿Quién se anima a empezar?");
-				enviarMensaje("\nPrecio de salida: " + subasta.getPujaActual() + " EUR. Hay que pujar más que eso.");
-				subasta.abrirPujas(); // Solo el primero que llegue arranca el temporizador
-
-
+				// A partir de aqui el contenido, las comprobaciones y la apertura de pujas lo realiza Subasta
+				
+				
+				subasta.empezar();
 				String linea;
 				int puja = 0;
 				while(subasta.isSubastaActiva() && (linea = br.readLine()) != null) {

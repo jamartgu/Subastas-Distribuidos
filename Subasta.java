@@ -17,14 +17,20 @@ public class Subasta implements Runnable{
     // Tiempos (en milisegundos) desde la última puja, o desde que se abren las pujas
     private static final long MS_AVISO = 10000;
     private static final long MS_FIN = 15000;
+    
+    private static final long MS_PRESUBASTA = 10000; // Tiempo para mirar el contenedor antes de pujar
+    private static final long MS_ENTRE_CONTENEDORES = 5000; 
 
     private List<Socket> listaJugadores;
-    private Map<String, Integer> listaObjetos;
-    private final int valorTotal;     // Suma de los valores del XML
+    private final List<Map<String, Integer>> contenedores;
+    int indice; // Posicion de la lista del contenedor que este en subasta en ese momento
+    private Map<String, Integer> actual; // Objetos del contenedor actual
+    private int valorTotal;     // Suma de los valores del XML
     private int pujaActual;
     private String ganadorActual;     // null mientras nadie haya pujado
     private boolean subastaActiva;
     private boolean pujasAbiertas;
+    private boolean iniciada;
     private List<AtenderJugador> manejadores = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> nombres = new HashSet<>();
     private final CyclicBarrier barrera;
@@ -32,18 +38,13 @@ public class Subasta implements Runnable{
     //Hilo temporizador
     private Timer timer;
 
-    public Subasta(List<Socket> jugadores, Map<String,Integer> listaObjetos) {
+    public Subasta(List<Socket> jugadores, List<Map<String,Integer>> listaObjetos) {
 		this.listaJugadores = jugadores;
-        this.listaObjetos = listaObjetos;
-        int suma = 0;
-        for (int valor : listaObjetos.values()) {
-            suma += valor;
-        }
-        this.valorTotal = suma;
-        this.pujaActual = suma / 2; // Precio de salida: la mitad del valor real del contenedor
-        this.ganadorActual = null;
+        this.contenedores= listaObjetos;
+        this.indice = 0;
         this.subastaActiva = true;
         this.pujasAbiertas = false;
+        this.iniciada = false;
         this.barrera = new CyclicBarrier(jugadores.size());
 	}
 
@@ -87,11 +88,48 @@ public class Subasta implements Runnable{
 		}
 		return nombre;
 	}
+	
+	// Para abrir la barrera
+	public synchronized void empezar() {
+		if (iniciada) return;
+		iniciada = true;
+		abrirContenedor();
+	}
 
+	private synchronized void abrirContenedor() {
+		if (!subastaActiva) return;
+
+		actual = contenedores.get(indice);
+		valorTotal = 0;
+		for (int valor : actual.values()) {
+			valorTotal += valor;
+		}
+		pujaActual = valorTotal / 2; // Precio de salida: la mitad del valor real del contenedor
+		ganadorActual = null;
+		pujasAbiertas = false;
+
+		difundir("\n         CONTENEDOR " + (indice + 1) + " DE " + contenedores.size() + "\n");
+		difundir("El contenedor contiene: ");
+		int contador = 1;
+		for (String nombre : actual.keySet()) {
+			difundir(contador + ". " + nombre);
+			contador++;
+		}
+		difundir("Tenéis " + MS_PRESUBASTA / 1000 + " segundos para inspeccionarlo. ¡Aún no se puede pujar!");
+
+		programar(new TimerTask() {
+			public void run() {
+				abrirPujas();
+			}
+		}, MS_PRESUBASTA);
+	}
+	
 	// La llaman todos los jugadores al acabar la inspección; solo la primera arranca el temporizador
 	public synchronized void abrirPujas() {
 		if (pujasAbiertas || !subastaActiva) return;
 		pujasAbiertas = true;
+		difundir("\n¡SE ABREN LAS PUJAS! ¿Quién quiere empezar?");
+		difundir("Precio de salida: " + pujaActual + " EUR.");
 		reiniciarTemporizador();
 	}
 
@@ -115,25 +153,27 @@ public class Subasta implements Runnable{
 			difundir(nombre + " va ganando la subasta! Nueva puja establecida en " + cantidad + " euros. ¿Alguien da más?");
 		}
 	}
-
-    private void reiniciarTemporizador(){
-        //Si ya había uno, lo cancelamos
-        if (timer!=null){
+	
+	// Se crea un timer nuevo cada vez ya que uno que haya sido cancelado no admite tareas
+	private void programar(TimerTask tarea, long ms) {
+       if (timer != null) {
             timer.cancel();
         }
         timer = new Timer();
-        //Aviso subasta
-        timer.schedule(new TimerTask() {
-            public void run(){
-                avisoSubasta();
-            }
-        }, MS_AVISO);
-        //Finalizar la subasta
-        timer.schedule(new TimerTask() {
-            public void run(){
-                finalizarSubasta();
-            }
-        }, MS_FIN);
+        timer.schedule(tarea, ms);
+	}
+	
+    private void reiniciarTemporizador(){
+	   programar(new TimerTask() {
+          public void run(){
+              avisoSubasta();
+          }
+       }, MS_AVISO);
+       timer.schedule(new TimerTask() {
+          public void run(){
+              finalizarSubasta();
+          }
+       }, MS_FIN);
     }
 
     private synchronized void avisoSubasta() {
@@ -143,9 +183,9 @@ public class Subasta implements Runnable{
     }
 
     private synchronized void finalizarSubasta() {
-        if (!subastaActiva) return;
+        if (!subastaActiva || !pujasAbiertas) return;
 
-        subastaActiva = false;
+        pujasAbiertas = false;
         if (timer!= null){
             timer.cancel();
         }
@@ -159,7 +199,7 @@ public class Subasta implements Runnable{
 
         // Revelamos lo que valía de verdad el contenedor
         difundir("Valor real del contenedor:");
-        for (Map.Entry<String, Integer> objeto : listaObjetos.entrySet()) {
+        for (Map.Entry<String, Integer> objeto : actual.entrySet()) {
             difundir("  - " + objeto.getKey() + ": " + objeto.getValue() + " EUR.");
         }
         difundir("Total: " + valorTotal + " EUR.");
@@ -172,8 +212,20 @@ public class Subasta implements Runnable{
                 difundir(ganadorActual + " pierde " + (-balance) + " EUR con el contenedor.");
             }
         }
-
-        cerrarConexiones();
+        
+        indice++;
+        if (indice < contenedores.size()) {
+            difundir("\nEl siguiente contenedor se abre en " + MS_ENTRE_CONTENEDORES / 1000 + " segundos...");
+            programar(new TimerTask() {
+                public void run() {
+                    abrirContenedor();
+                }
+            }, MS_ENTRE_CONTENEDORES);
+        } else {
+            subastaActiva = false;
+            difundir("\n   ¡SE HAN SUBASTADO TODOS LOS CONTENEDORES! FIN DE LA SUBASTA  \n");
+            cerrarConexiones();
+        }
     }
 
     // Cancela la subasta (p. ej. un jugador se desconecta antes de empezar) y desbloquea a todos
@@ -198,46 +250,96 @@ public class Subasta implements Runnable{
         }
     }
 
-	// Getters y Setters
 
-	public synchronized int getPujaActual() {
-    	return this.pujaActual;
-    }
-
-	public synchronized List<Socket> getListaJugadores() {
+    // Getters y Setters
+    
+	synchronized public List<Socket> getListaJugadores() {
 		return listaJugadores;
 	}
+
 
 	public void setListaJugadores(List<Socket> listaJugadores) {
 		this.listaJugadores = listaJugadores;
 	}
 
-	public synchronized Map<String, Integer> getListaObjetos() {
-		return listaObjetos;
+
+	public int getIndice() {
+		return indice;
 	}
 
-	public void setListaObjetos(Map<String, Integer> listaObjetos) {
-		this.listaObjetos = listaObjetos;
+
+	public void setIndice(int indice) {
+		this.indice = indice;
 	}
 
-	public synchronized String getGanadorActual() {
+
+	synchronized public Map<String, Integer> getActual() {
+		return actual;
+	}
+
+
+	public void setActual(Map<String, Integer> actual) {
+		this.actual = actual;
+	}
+
+
+	synchronized public int getValorTotal() {
+		return valorTotal;
+	}
+
+
+	public void setValorTotal(int valorTotal) {
+		this.valorTotal = valorTotal;
+	}
+
+
+	synchronized public int getPujaActual() {
+		return pujaActual;
+	}
+
+
+	public void setPujaActual(int pujaActual) {
+		this.pujaActual = pujaActual;
+	}
+
+
+	synchronized public String getGanadorActual() {
 		return ganadorActual;
 	}
+
 
 	public void setGanadorActual(String ganadorActual) {
 		this.ganadorActual = ganadorActual;
 	}
 
-	public synchronized boolean isSubastaActiva() {
+
+	synchronized public boolean isSubastaActiva() {
 		return subastaActiva;
 	}
+
 
 	public void setSubastaActiva(boolean subastaActiva) {
 		this.subastaActiva = subastaActiva;
 	}
 
-	public void setPujaActual(int pujaActual) {
-		this.pujaActual = pujaActual;
+
+	public boolean isPujasAbiertas() {
+		return pujasAbiertas;
+	}
+
+
+	public void setPujasAbiertas(boolean pujasAbiertas) {
+		this.pujasAbiertas = pujasAbiertas;
+	}
+
+
+	synchronized public List<Map<String, Integer>> getContenedores() {
+		return contenedores;
+	}
+
+
+	public Set<String> getNombres() {
+		return nombres;
 	}
 
 }

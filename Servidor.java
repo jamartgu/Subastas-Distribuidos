@@ -6,6 +6,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -30,7 +31,7 @@ public class Servidor{
     	ExecutorService pool = Executors.newCachedThreadPool();
     	Subasta subasta;
         //Este Map tiene el contenido del contenedor.
-        Map<String, Integer> listaObjetos = new HashMap<>();
+    	List<Map<String, Integer>> contenedores = new ArrayList<>();
 
         try(ServerSocket ss = new ServerSocket(PUERTO)){
             while(true){
@@ -50,13 +51,13 @@ public class Servidor{
                     
                 	//Leemos el XML 
                     try{
-                        listaObjetos = leerXML(rutaFicheroXML);
+                        contenedores = leerXML(rutaFicheroXML);
                     } catch(Exception e){
                         System.out.println("Error al leer el fichero, comprueba formato y ruta.");
                     }
                     
-                    if (!listaObjetos.isEmpty()){
-                        subasta = new Subasta(listaJugadores, listaObjetos);
+                    if (!contenedores.isEmpty()){
+                        subasta = new Subasta(listaJugadores, contenedores);
                         pool.execute(subasta);
                     } else {
                         // Por si falla el contenedor
@@ -86,42 +87,54 @@ public class Servidor{
 
     //Creamos función para leer el XML:
 
-    /*ESTRUCTURA DEL XML: 
+    /*ESTRUCTURA DEL XML (un único elemento raíz con varios contenedores):
+    <Contenedores>
         <Contenedor>
             <Objeto>
                 <Nombre>Taladro</Nombre>
                 <Valor>150</Valor>
             </Objeto>
-            <Objeto>
-                <Nombre>Nevera</Nombre>
-                <Valor>220</Valor>
-            </Objeto>
+            ...
         </Contenedor>
+        <Contenedor>
+            ...
+        </Contenedor>
+    </Contenedores>
     */
-
-    private static Map<String, Integer> leerXML(String rutaXML) {
-        Map<String, Integer> listaObjetos = new HashMap<>();
+    
+    
+    // Devuelve la lista de contenedores del XML 
+    private static List<Map<String, Integer>> leerXML(String rutaXML) {
+    	List<Map<String, Integer>> contenedores = new ArrayList<>();
 
         try {
             DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
             DocumentBuilder db = dbf.newDocumentBuilder();
             Document doc = db.parse(new File(rutaXML));
 
-            NodeList objetos = doc.getElementsByTagName("Objeto");
-            for (int i = 0; i < objetos.getLength(); i++) {
-                Element objeto = (Element) objetos.item(i);
+            NodeList nodosContenedor = doc.getElementsByTagName("Contenedor");
+            for (int i = 0; i < nodosContenedor.getLength(); i++) {
+                Element elemContenedor = (Element) nodosContenedor.item(i);
+                Map<String, Integer> contenedor = new LinkedHashMap<>(); // Usamos LinkedHashMap para mantener el orden de los objetos
 
-                String nombre = objeto.getElementsByTagName("Nombre").item(0).getTextContent().trim();
-                String valorS = objeto.getElementsByTagName("Valor").item(0).getTextContent().trim();
-                Integer valor = Integer.parseInt(valorS);
+                NodeList objetos = elemContenedor.getElementsByTagName("Objeto");
+                for (int j = 0; j < objetos.getLength(); j++) {
+                    Element objeto = (Element) objetos.item(j);
 
-                listaObjetos.put(nombre, valor);
+                    String nombre = objeto.getElementsByTagName("Nombre").item(0).getTextContent().trim();
+                    String valorS = objeto.getElementsByTagName("Valor").item(0).getTextContent().trim();
+                    contenedor.put(nombre, Integer.parseInt(valorS));
+                }
+
+                if (!contenedor.isEmpty()) {
+                    contenedores.add(contenedor);
+                }
             }
         } catch (Exception e) {
             System.out.println("Error al importar el documento: " + e.getMessage());
-            e.printStackTrace();
+            contenedores.clear(); // Si el XML está mal, no empezamos una subasta a medias
         }
 
-        return listaObjetos;
+        return contenedores;
     }
 }
