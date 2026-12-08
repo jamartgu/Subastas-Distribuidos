@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -20,7 +21,7 @@ public class Subasta implements Runnable{
     private static final long MS_FIN = 15000;
     
     private static final long MS_PRESUBASTA = 10000; 
-    private static final long MS_ENTRE_CONTENEDORES = 8000; 
+    private static final long MS_ENTRE_CONTENEDORES = 15000; 
 
     private List<Socket> listaJugadores;
     private final List<Map<String, Integer>> contenedores;
@@ -36,6 +37,11 @@ public class Subasta implements Runnable{
     private final Set<String> nombres = new HashSet<>();
     private final CyclicBarrier barrera;
     private final Map<String, Integer> beneficios = new HashMap<>(); // Dinero total ganado por cada jugador
+    private static final double DESVIACION_PRECIO = 120.0; //El contenedor abre con una desviación random de x desde su precio medio.
+    private static final int PRECIO_MINIMO = 50;
+    private final Random random = new Random();
+    private static final int SALDO_MAXIMO = 800; // Dinero máximo que puede gastar cada jugador en toda la partida
+    private final Map<String, Integer> saldos = new HashMap<>(); // Dinero que le queda a cada jugador para pujar
 
     //Hilo temporizador
     private Timer timer;
@@ -89,6 +95,7 @@ public class Subasta implements Runnable{
 			n++;
 		}
 		beneficios.put(nombre, 0);
+		saldos.put(nombre, SALDO_MAXIMO);
 		return nombre;
 	}
 	
@@ -99,33 +106,38 @@ public class Subasta implements Runnable{
 		abrirContenedor();
 	}
 
-	private synchronized void abrirContenedor() {
-		if (!subastaActiva) return;
+    private synchronized void abrirContenedor() {
+        if (!subastaActiva) return;
 
-		actual = contenedores.get(indice);
-		valorTotal = 0;
-		for (int valor : actual.values()) {
-			valorTotal += valor;
-		}
-		pujaActual = valorTotal / 2; // Precio de salida: la mitad del valor real del contenedor
-		ganadorActual = null;
-		pujasAbiertas = false;
+        actual = contenedores.get(indice);
+        valorTotal = 0;
+        for (int valor : actual.values()) {
+            valorTotal += valor;
+        }
 
-		difundir("\n         CONTENEDOR " + (indice + 1) + " DE " + contenedores.size() + "\n");
-		difundir("El contenedor contiene: ");
-		int contador = 1;
-		for (String nombre : actual.keySet()) {
-			difundir(contador + ". " + nombre);
-			contador++;
-		}
-		difundir("Tenéis " + MS_PRESUBASTA / 1000 + " segundos para inspeccionarlo. ¡Aún no se puede pujar!");
+        // Precio de salida aleatorio: normal con media = mitad del valor y desviación típica 200,
+        // así los jugadores no pueden deducir el valor real a partir del precio de salida
+        double aleatorio = valorTotal / 2.0 + random.nextGaussian() * DESVIACION_PRECIO;
+        pujaActual = Math.max(PRECIO_MINIMO, (int) Math.round(aleatorio));
 
-		programar(new TimerTask() {
-			public void run() {
-				abrirPujas();
-			}
-		}, MS_PRESUBASTA);
-	}
+        ganadorActual = null;
+        pujasAbiertas = false;
+
+        difundir("\n         CONTENEDOR " + (indice + 1) + " DE " + contenedores.size() + "\n");
+        difundir("El contenedor contiene: ");
+        int contador = 1;
+        for (String nombre : actual.keySet()) {
+            difundir(contador + ". " + nombre);
+            contador++;
+        }
+        difundir("Tenéis " + MS_PRESUBASTA / 1000 + " segundos para inspeccionarlo. ¡Aún no se puede pujar!");
+
+        programar(new TimerTask() {
+            public void run() {
+                abrirPujas();
+            }
+        }, MS_PRESUBASTA);
+    }
 	
 	
 	private synchronized void abrirPujas() {
@@ -133,6 +145,7 @@ public class Subasta implements Runnable{
 		pujasAbiertas = true;
 		difundir("\n¡SE ABREN LAS PUJAS! ¿Quién quiere empezar?");
 		difundir("Precio de salida: " + pujaActual + " EUR.");
+		difundir("Recordad: cada jugador tiene " + SALDO_MAXIMO + " EUR como máximo para toda la partida.");
 		reiniciarTemporizador();
 	}
 
@@ -148,6 +161,9 @@ public class Subasta implements Runnable{
 		}
 		else if(cantidad <= this.pujaActual) {
 			aj.enviarMensaje("Tu valor introducido no supera a la puja ganadora. Introducir un valor mayor que "+ this.pujaActual);
+		}
+		else if(cantidad > saldos.get(nombre)) {
+			aj.enviarMensaje("No puedes pujar " + cantidad + " EUR: solo te quedan " + saldos.get(nombre) + " EUR para pujar.");
 		}
 		else {
 			pujaActual = cantidad;
@@ -210,11 +226,13 @@ public class Subasta implements Runnable{
         if (ganadorActual != null) {
             int balance = valorTotal - pujaActual;
             beneficios.put(ganadorActual, beneficios.get(ganadorActual) + balance); 
+            saldos.put(ganadorActual, saldos.get(ganadorActual) - pujaActual); // Lo pagado sale de su saldo
             if (balance >= 0) {
                 difundir(ganadorActual + " gana " + balance + " EUR con el contenedor.");
             } else {
                 difundir(ganadorActual + " pierde " + (-balance) + " EUR con el contenedor.");
             }
+            difundir("A " + ganadorActual + " le quedan " + saldos.get(ganadorActual) + " EUR para pujar.");
         }
         
         indice++;

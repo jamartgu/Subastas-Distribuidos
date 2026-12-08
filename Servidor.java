@@ -23,7 +23,7 @@ import org.w3c.dom.NodeList;
 public class Servidor{
     public static final int PUERTO = 5555;
     private static final String rutaFicheroXML = "Subasta.xml"; 
-    public static final int NUMEROJUGADORES = 2;
+    public static final int NUMEROJUGADORES = 4;
     
     public static void main(String[] args) {
     	
